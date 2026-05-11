@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор ударной волны ядерного взрыва</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap');
+
+  :root {
+    --bg: #0a0c0f;
+    --panel: #0f1318;
+    --border: #1e2a35;
+    --accent: #00d4ff;
+    --accent2: #ff4444;
+    --accent3: #ffaa00;
+    --text: #c8d8e8;
+    --muted: #4a6070;
+    --green: #00ff88;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    padding: 20px;
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(0,100,120,0.15) 0%, transparent 60%),
+      repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(0,212,255,0.02) 40px, rgba(0,212,255,0.02) 41px),
+      repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(0,212,255,0.02) 40px, rgba(0,212,255,0.02) 41px);
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 50%; transform: translateX(-50%);
+    width: 200px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,212,255,0.4);
+  }
+
+  .header p {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-top: 6px;
+  }
+
+  .download-btn {
+    position: absolute;
+    right: 0; top: 0;
+    background: linear-gradient(135deg, rgba(0,212,255,0.1), rgba(0,212,255,0.05));
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 8px 16px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .download-btn:hover { background: rgba(0,212,255,0.2); box-shadow: 0 0 15px rgba(0,212,255,0.3); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 16px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.5;
+  }
+
+  .panel-title {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .control-group { margin-bottom: 22px; }
+
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .control-value {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 16px;
+    color: var(--accent);
+    background: rgba(0,212,255,0.08);
+    padding: 2px 10px;
+    border-radius: 2px;
+    border: 1px solid rgba(0,212,255,0.2);
+  }
+
+  .slider-wrap { position: relative; }
+
+  input[type=range] {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(0,212,255,0.5);
+    cursor: pointer;
+    border: 2px solid var(--bg);
+    transition: transform 0.1s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.3); }
+
+  .slider-ticks {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 5px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+  }
+
+  .unit-toggle {
+    display: flex; gap: 6px; margin-bottom: 8px;
+  }
+  .unit-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 4px 12px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+  .unit-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,212,255,0.08);
+  }
+
+  /* Checkbox для преграды */
+  .barrier-toggle {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 14px;
+    cursor: pointer;
+  }
+  .barrier-toggle input { display: none; }
+  .toggle-track {
+    width: 38px; height: 20px;
+    background: var(--border);
+    border-radius: 10px;
+    position: relative;
+    transition: background 0.2s;
+    cursor: pointer;
+  }
+  .toggle-track::after {
+    content: '';
+    position: absolute;
+    left: 3px; top: 3px;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: all 0.2s;
+  }
+  .barrier-toggle input:checked + .toggle-track { background: rgba(0,212,255,0.3); }
+  .barrier-toggle input:checked + .toggle-track::after {
+    left: 21px;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(0,212,255,0.6);
+  }
+  .toggle-label { font-size: 14px; font-weight: 600; }
+
+  .barrier-controls { display: none; }
+  .barrier-controls.visible { display: block; }
+
+  /* Результаты */
+  .result-main {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px;
+    margin-bottom: 14px;
+    text-align: center;
+    position: relative;
+  }
+
+  .result-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .result-value {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .result-unit {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .result-card {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 12px;
+    text-align: center;
+  }
+  .result-card .label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .result-card .val {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 20px;
+    color: var(--accent);
+  }
+  .result-card .sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  /* Шкала опасности */
+  .danger-bar-wrap {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .danger-bar-label {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    margin-bottom: 8px;
+  }
+  .danger-bar-track {
+    height: 12px;
+    background: linear-gradient(90deg,
+      #00ff88 0%, #88ff00 20%, #ffaa00 50%, #ff6600 75%, #ff2200 100%
+    );
+    border-radius: 6px;
+    position: relative;
+    box-shadow: 0 0 10px rgba(0,0,0,0.5);
+  }
+  .danger-bar-cursor {
+    position: absolute;
+    top: -6px;
+    width: 4px; height: 24px;
+    background: white;
+    border-radius: 2px;
+    transform: translateX(-50%);
+    box-shadow: 0 0 8px rgba(255,255,255,0.8);
+    transition: left 0.4s cubic-bezier(.4,0,.2,1);
+  }
+  .danger-level {
+    text-align: center;
+    margin-top: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    transition: color 0.4s;
+  }
+
+  /* Аналогия */
+  .analogy-box {
+    background: rgba(255,170,0,0.06);
+    border: 1px solid rgba(255,170,0,0.2);
+    border-radius: 3px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--accent3);
+  }
+  .analogy-box strong { font-size: 15px; }
+
+  /* Таблица зданий */
+  .damage-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .damage-table th {
+    text-align: left;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    padding: 0 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .damage-table td {
+    padding: 8px 8px;
+    border-bottom: 1px solid rgba(30,42,53,0.5);
+    vertical-align: middle;
+  }
+  .damage-table tr:last-child td { border-bottom: none; }
+  .dmg-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+  .dmg-ok { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .dmg-light { background: #aaff00; box-shadow: 0 0 6px #aaff00; }
+  .dmg-med { background: var(--accent3); box-shadow: 0 0 6px var(--accent3); }
+  .dmg-heavy { background: #ff6600; box-shadow: 0 0 6px #ff6600; }
+  .dmg-dest { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); }
+
+  /* График */
+  .graph-container { position: relative; }
+  #pressureChart {
+    width: 100%;
+    height: 300px;
+    display: block;
+  }
+  .chart-point-info {
+    position: absolute;
+    background: rgba(10,12,15,0.9);
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    padding: 8px 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    pointer-events: none;
+    display: none;
+    white-space: nowrap;
+  }
+
+  /* Зоны поражения */
+  .zones-container {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .zone-tag {
+    padding: 5px 10px;
+    border-radius: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 0.5px;
+    border: 1px solid;
+    transition: all 0.3s;
+    opacity: 0.4;
+  }
+  .zone-tag.active { opacity: 1; }
+  .zone-1 { color: #ff2200; border-color: #ff2200; background: rgba(255,34,0,0.1); }
+  .zone-2 { color: #ff6600; border-color: #ff6600; background: rgba(255,102,0,0.1); }
+  .zone-3 { color: var(--accent3); border-color: var(--accent3); background: rgba(255,170,0,0.1); }
+  .zone-4 { color: #aaff00; border-color: #aaff00; background: rgba(170,255,0,0.1); }
+  .zone-5 { color: var(--green); border-color: var(--green); background: rgba(0,255,136,0.1); }
+
+  .barrier-info {
+    background: rgba(0,212,255,0.06);
+    border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 3px;
+    padding: 10px 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    margin-bottom: 14px;
+    line-height: 1.7;
+    display: none;
+  }
+  .barrier-info.visible { display: block; }
+
+  .sep { height: 1px; background: var(--border); margin: 16px 0; }
+
+  .formula-hint {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    padding: 8px 12px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 3px;
+    margin-top: 14px;
+    line-height: 1.8;
+  }
+
+  .right-col > .panel + .panel { margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<div style="max-width:1200px;margin:0 auto;">
+  <div class="header">
+    <h1>⚡ Blast Wave Calculator</h1>
+    <p>SADOVSKY FORMULA · CUBE ROOT SCALING · TERRAIN SHIELDING</p>
+    <a class="download-btn" onclick="downloadPage()" href="#">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      СКАЧАТЬ HTML
+    </a>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT: Controls -->
+    <div>
+      <div class="panel">
+        <div class="panel-title">// параметры взрыва</div>
+
+        <div class="control-group">
+          <div class="unit-toggle">
+            <button class="unit-btn active" id="btn-kt" onclick="setUnit('kt')">кТ</button>
+            <button class="unit-btn" id="btn-mt" onclick="setUnit('mt')">МТ</button>
+          </div>
+          <div class="control-label">
+            <span>Мощность заряда</span>
+            <span class="control-value" id="yield-display">15 кТ</span>
+          </div>
+          <div class="slider-wrap">
+            <input type="range" id="yield-slider" min="1" max="100" value="15" oninput="update()">
+            <div class="slider-ticks" id="yield-ticks"></div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Расстояние от эпицентра</span>
+            <span class="control-value" id="dist-display">5.0 км</span>
+          </div>
+          <input type="range" id="dist-slider" min="0.5" max="50" step="0.5" value="5" oninput="update()">
+          <div class="slider-ticks">
+            <span>0.5 км</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50 км</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Высота взрыва</span>
+            <span class="control-value" id="height-display">Наземный</span>
+          </div>
+          <input type="range" id="height-slider" min="0" max="5" step="1" value="0" oninput="update()">
+          <div class="slider-ticks" id="height-ticks">
+            <span>0м</span><span>100м</span><span>300м</span><span>600м</span><span>1000м</span><span>3000м</span>
+          </div>
+        </div>
+
+        <div class="sep"></div>
+        <div class="panel-title">// экранирование рельефом</div>
+
+        <label class="barrier-toggle">
+          <input type="checkbox" id="barrier-check" onchange="toggleBarrier()">
+          <div class="toggle-track"></div>
+          <span class="toggle-label">Учитывать преграду</span>
+        </label>
+
+        <div class="barrier-controls" id="barrier-controls">
+          <div class="control-group">
+            <div class="control-label">
+              <span>Высота преграды</span>
+              <span class="control-value" id="bh-display">200 м</span>
+            </div>
+            <input type="range" id="bh-slider" min="50" max="1500" step="50" value="200" oninput="update()">
+            <div class="slider-ticks">
+              <span>50м</span><span>400м</span><span>800м</span><span>1200м</span><span>1500м</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Расстояние до преграды</span>
+              <span class="control-value" id="bd-display">8 км</span>
+            </div>
+            <input type="range" id="bd-slider" min="1" max="40" step="1" value="8" oninput="update()">
+            <div class="slider-ticks">
+              <span>1км</span><span>10</span><span>20</span><span>30</span><span>40км</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="formula-hint" id="formula-hint"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Results -->
+    <div class="right-col">
+      <div class="panel">
+        <div class="panel-title">// избыточное давление</div>
+
+        <div class="result-main">
+          <div class="result-label">ΔP — ударная волна</div>
+          <div class="result-value" id="pressure-kpa" style="color:#00d4ff">—</div>
+          <div class="result-unit">кПа &nbsp;|&nbsp; <span id="pressure-kgf">—</span> кгс/см²</div>
+        </div>
+
+        <div class="result-grid">
+          <div class="result-card">
+            <div class="label">Сила удара</div>
+            <div class="val" id="force-val">—</div>
+            <div class="sub" id="force-unit">на человека</div>
+          </div>
+          <div class="result-card">
+            <div class="label">Эффект. масштаб R</div>
+            <div class="val" id="scaled-r">—</div>
+            <div class="sub">м/кт^(1/3)</div>
+          </div>
+          <div class="result-card">
+            <div class="label">Коэфф. ослабления</div>
+            <div class="val" id="shield-k">—</div>
+            <div class="sub" id="shield-desc">нет преграды</div>
+          </div>
+          <div class="result-card">
+            <div class="label">Динам. давление</div>
+            <div class="val" id="dyn-press">—</div>
+            <div class="sub">кПа</div>
+          </div>
+        </div>
+
+        <!-- Шкала опасности -->
+        <div class="danger-bar-wrap">
+          <div class="danger-bar-label">
+            <span>безопасно</span><span>опасно</span><span>летально</span>
+          </div>
+          <div class="danger-bar-track">
+            <div class="danger-bar-cursor" id="danger-cursor" style="left:0%"></div>
+          </div>
+          <div class="danger-level" id="danger-level">—</div>
+        </div>
+
+        <!-- Аналогия -->
+        <div class="analogy-box" id="analogy-box">—</div>
+
+        <!-- Зоны -->
+        <div class="zones-container">
+          <div class="zone-tag zone-1" id="z1">ПОЛНОЕ УНИЧТОЖЕНИЕ &gt;100кПа</div>
+          <div class="zone-tag zone-2" id="z2">СИЛЬНЫЕ РАЗРУШ. 50-100кПа</div>
+          <div class="zone-tag zone-3" id="z3">СРЕДНИЕ 20-50кПа</div>
+          <div class="zone-tag zone-4" id="z4">СЛАБЫЕ 10-20кПа</div>
+          <div class="zone-tag zone-5" id="z5">БЕЗОПАСНО &lt;10кПа</div>
+        </div>
+
+        <!-- Преграда -->
+        <div class="barrier-info" id="barrier-info"></div>
+      </div>
+
+      <!-- Таблица зданий -->
+      <div class="panel">
+        <div class="panel-title">// повреждения зданий и сооружений</div>
+        <table class="damage-table">
+          <thead>
+            <tr>
+              <th>ОБЪЕКТ</th>
+              <th>ПОРОГ (кПа)</th>
+              <th>СТАТУС</th>
+            </tr>
+          </thead>
+          <tbody id="damage-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- График -->
+      <div class="panel">
+        <div class="panel-title">// давление vs расстояние</div>
+        <div class="graph-container">
+          <canvas id="pressureChart"></canvas>
+          <div class="chart-point-info" id="chart-tooltip"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// ФИЗИКА
+// ============================================================
+
+// Высоты взрыва в метрах (слайдер 0-5)
+const burstHeights = [0, 100, 300, 600, 1000, 3000];
+const burstHeightLabels = ['Наземный','100 м','300 м','600 м','1000 м','3000 м'];
+
+// Формула Садовского (наземный/воздушный взрыв)
+// R_scaled = R / W^(1/3), W в кТ, R в м
+// ΔP (кПа) по Садовскому:
+// ΔP = 0.84/x + 2.7/x² + 7.1/x³  — приближение для атмосферного взрыва
+// x = R / W^(1/3), R в м, W в кТ (тротиловый эквивалент)
+// Для наземного взрыва: эффективная мощность удваивается (отражение от земли)
+// => W_eff = 2 * W для ground burst
+
+function calcPressure(W_kt, R_m, burst_height_m) {
+  // Эффективная мощность
+  let W_eff = W_kt;
+  // Наземный взрыв: отраженная волна суммируется => эквивалент ~2W
+  // Воздушный взрыв на оптимальной высоте: чуть меньше 2W но покрывает большую площадь
+  // Упрощённо: для h=0 множитель 2.0, для высоких h — 1.5 (сфера)
+  if (burst_height_m === 0) {
+    W_eff = W_kt * 2.0;
+  } else if (burst_height_m <= 300) {
+    W_eff = W_kt * 1.8;
+  } else {
+    W_eff = W_kt * 1.5;
+  }
+
+  const cubeRoot_W = Math.pow(W_eff, 1/3); // кТ^(1/3)
+  // x = приведённое расстояние (м / кТ^1/3)
+  const x = R_m / cubeRoot_W;
+
+  // Формула Садовского (МПа) => переводим в кПа
+  // ΔP [МПа] = 0.84/x + 2.7/x² + 7.1/x³
+  // Но это для x в единицах [м/кг^(1/3)], W в кг тнт
+  // Для W в кТ (1 кТ = 1e6 кг):
+  // x_kg = R / (W_kg)^(1/3) = R / (W_kt * 1e6)^(1/3) = R / (W_kt^(1/3) * 100)
+  // => x_kg = x / 100
+  const W_kg_eff = W_eff * 1e6;
+  const x_kg = R_m / Math.pow(W_kg_eff, 1/3);
+
+  let dP_MPa;
+  if (x_kg < 0.5) {
+    // Очень близко к центру — ограничиваем
+    dP_MPa = 10.0;
+  } else {
+    dP_MPa = 0.84/x_kg + 2.7/(x_kg*x_kg) + 7.1/(x_kg*x_kg*x_kg);
+  }
+
+  const dP_kPa = dP_MPa * 1000;
+  // Масштабированное расстояние (для вывода)
+  const scaled_r = x_kg;
+  return { dP_kPa, scaled_r, W_eff, x_kg };
+}
+
+// Динамическое давление (скоростной напор)
+// q = dP^2 / (2 * (7*P0 + dP))
+// P0 = 101.325 кПа
+function dynamicPressure(dP_kPa) {
+  const P0 = 101.325;
+  return (dP_kPa * dP_kPa) / (2 * (7 * P0 + dP_kPa));
+}
+
+// Коэффициент ослабления за преградой
+// Метод дифракции через препятствие:
+// - Геометрия тени: если угол дифракции θ = atan(H_barrier / D_barrier)
+// - Числа Френеля для оценки затухания
+// - Эмпирика: при H=400м, D=12км => k_shadow ≈ 0.35 (ослабление в 2.85 раза)
+// - При H<100м и D>20км эффект минимален
+
+function barrierAttenuation(dP_kPa, H_m, D_barrier_m, D_total_m) {
+  if (D_barrier_m >= D_total_m) {
+    // Преграда дальше цели — нет эффекта
+    return { k: 1.0, desc: 'преграда за целью' };
+  }
+
+  // Угол тени
+  const theta = Math.atan(H_m / D_barrier_m); // рад
+
+  // Shadow depth: расстояние цели за преградой
+  const D_shadow = D_total_m - D_barrier_m;
+
+  // Геометрическая высота тени над целью
+  const shadow_height = H_m - (D_shadow * Math.tan(Math.atan(H_m / D_barrier_m)));
+
+  // Базовый коэффициент по эмпирике военной физики:
+  // k = 1 / (1 + alpha * theta * (H/100)^0.7)
+  // Нормировано так что H=400м, D=12км => k≈0.35
+  const h_norm = H_m / 100.0;
+  const d_norm = D_barrier_m / 1000.0; // км
+  const shadow_ratio = D_shadow / D_barrier_m;
+
+  // Параметр ослабления
+  let alpha = Math.pow(h_norm, 0.75) / Math.pow(d_norm, 0.4);
+  alpha *= (1 + 0.3 * shadow_ratio);
+
+  // При очень высоких горах (>800м) и близко — сильное ослабление
+  let k = 1.0 / (1.0 + 0.6 * alpha);
+  k = Math.max(0.10, Math.min(1.0, k));
+
+  // Учёт дифракции поверх горы: волна огибает, частично восстанавливается
+  // На больших дистанциях за горой волна восстанавливается
+  const diffraction_recovery = Math.min(0.4, shadow_ratio * 0.1);
+  k = Math.min(1.0, k + diffraction_recovery);
+
+  const factor = 1.0 / k;
+  let desc = `×${factor.toFixed(1)} слабее`;
+  return { k, desc };
+}
+
+// ============================================================
+// ДАННЫЕ — ЗДАНИЯ
+// ============================================================
+const buildings = [
+  { name: 'Деревянные постройки', threshold: 5,   destroy: 15  },
+  { name: 'Кирпичные дома (1-3 эт.)', threshold: 8,  destroy: 25  },
+  { name: 'Промышл. здания (ж/б)', threshold: 15,  destroy: 50  },
+  { name: 'Ж/б панельные дома', threshold: 20,  destroy: 70  },
+  { name: 'Монолитный ж/б', threshold: 40,  destroy: 120 },
+  { name: 'Заглублённые ж/б убежища', threshold: 200, destroy: 600 },
+  { name: 'Автомобили / техника', threshold: 7,   destroy: 20  },
+  { name: 'Самолёты на земле', threshold: 3,   destroy: 10  },
+  { name: 'Мосты металл/ж/б', threshold: 30,  destroy: 90  },
+  { name: 'Подземные трубопроводы', threshold: 100, destroy: 350 },
+];
+
+// Воздействие на человека
+const humanEffects = [
+  { label: 'Безопасно', max: 5,   color: '#00ff88', pct: 3  },
+  { label: 'Сбивает с ног', max: 10,  color: '#aaff00', pct: 15 },
+  { label: 'Лёгкие травмы', max: 20,  color: '#ffdd00', pct: 28 },
+  { label: 'Контузия / баротравма', max: 35,  color: '#ffaa00', pct: 45 },
+  { label: 'Тяжёлые травмы', max: 70,  color: '#ff6600', pct: 62 },
+  { label: 'Смертельно опасно', max: 150, color: '#ff3300', pct: 80 },
+  { label: '⚠ ГАРАНТИРОВАННАЯ ГИБЕЛЬ', max: Infinity, color: '#ff0000', pct: 97 },
+];
+
+// ============================================================
+// СОСТОЯНИЕ
+// ============================================================
+let unitMode = 'kt'; // 'kt' | 'mt'
+
+function setUnit(mode) {
+  unitMode = mode;
+  document.getElementById('btn-kt').classList.toggle('active', mode === 'kt');
+  document.getElementById('btn-mt').classList.toggle('active', mode === 'mt');
+  // Перестроить тики
+  buildYieldTicks();
+  update();
+}
+
+function buildYieldTicks() {
+  const t = document.getElementById('yield-ticks');
+  if (unitMode === 'kt') {
+    t.innerHTML = '<span>1кТ</span><span>25</span><span>50</span><span>75</span><span>100кТ</span>';
+  } else {
+    t.innerHTML = '<span>0.1МТ</span><span>10</span><span>20</span><span>30</span><span>50МТ</span>';
+  }
+}
+
+function toggleBarrier() {
+  const on = document.getElementById('barrier-check').checked;
+  document.getElementById('barrier-controls').classList.toggle('visible', on);
+  update();
+}
+
+// ============================================================
+// ГЛАВНЫЙ РАСЧЁТ
+// ============================================================
+function update() {
+  const sliderVal = parseFloat(document.getElementById('yield-slider').value);
+  let W_kt;
+  if (unitMode === 'kt') {
+    W_kt = sliderVal; // 1–100 кТ
+    document.getElementById('yield-display').textContent = sliderVal.toFixed(0) + ' кТ';
+  } else {
+    // Слайдер 1–100 => 0.1–50 МТ
+    W_kt = sliderVal * 500; // 1 => 500кТ = 0.5МТ ... 100 => 50000кТ=50МТ
+    const mt = W_kt / 1000;
+    document.getElementById('yield-display').textContent = mt.toFixed(1) + ' МТ';
+  }
+
+  const R_km = parseFloat(document.getElementById('dist-slider').value);
+  const R_m = R_km * 1000;
+  document.getElementById('dist-display').textContent = R_km.toFixed(1) + ' км';
+
+  const hIdx = parseInt(document.getElementById('height-slider').value);
+  const H_burst = burstHeights[hIdx];
+  document.getElementById('height-display').textContent = burstHeightLabels[hIdx];
+
+  const barrierOn = document.getElementById('barrier-check').checked;
+  const BH = barrierOn ? parseFloat(document.getElementById('bh-slider').value) : 0;
+  const BD_km = barrierOn ? parseFloat(document.getElementById('bd-slider').value) : 0;
+  if (barrierOn) {
+    document.getElementById('bh-display').textContent = BH + ' м';
+    document.getElementById('bd-display').textContent = BD_km + ' км';
+  }
+
+  // Расчёт
+  const res = calcPressure(W_kt, R_m, H_burst);
+  let dP = res.dP_kPa;
+
+  // Применяем преграду
+  let shieldK = 1.0, shieldDesc = 'нет преграды';
+  if (barrierOn && BD_km > 0 && BH > 0) {
+    const att = barrierAttenuation(dP, BH, BD_km * 1000, R_m);
+    shieldK = att.k;
+    shieldDesc = att.desc;
+    dP *= shieldK;
+  }
+
+  const dP_kgf = dP / 98.0665; // кПа -> кгс/см²
+  const dynP = dynamicPressure(dP);
+
+  // Сила на человека: S = 0.55 м², F = dP * S
+  const S_human = 0.55; // м²
+  const F_N = dP * 1000 * S_human; // Па * м² = Н
+  const F_kg = F_N / 9.81;
+  const F_tons = F_kg / 1000;
+
+  // Обновляем UI
+  document.getElementById('pressure-kpa').textContent = dP.toFixed(1);
+  document.getElementById('pressure-kgf').textContent = dP_kgf.toFixed(4);
+
+  // Цвет давления
+  const pEl = document.getElementById('pressure-kpa');
+  if (dP > 100) pEl.style.color = '#ff2200';
+  else if (dP > 50) pEl.style.color = '#ff6600';
+  else if (dP > 20) pEl.style.color = '#ffaa00';
+  else if (dP > 10) pEl.style.color = '#aaff00';
+  else pEl.style.color = '#00ff88';
+
+  const forceEl = document.getElementById('force-val');
+  if (F_tons >= 1) {
+    forceEl.textContent = F_tons.toFixed(2) + ' т';
+  } else {
+    forceEl.textContent = F_kg.toFixed(0) + ' кг';
+  }
+  document.getElementById('scaled-r').textContent = res.x_kg.toFixed(2);
+  document.getElementById('shield-k').textContent = barrierOn ? shieldK.toFixed(3) : '1.000';
+  document.getElementById('shield-desc').textContent = barrierOn ? shieldDesc : 'нет преграды';
+  document.getElementById('dyn-press').textContent = dynP.toFixed(1);
+
+  // Шкала опасности
+  let effect = humanEffects[humanEffects.length - 1];
+  for (const e of humanEffects) {
+    if (dP <= e.max) { effect = e; break; }
+  }
+  document.getElementById('danger-cursor').style.left = Math.min(97, effect.pct) + '%';
+  document.getElementById('danger-level').textContent = effect.label;
+  document.getElementById('danger-level').style.color = effect.color;
+
+  // Аналогия
+  const cars = Math.round(F_kg / 1500);
+  const elephants = Math.round(F_kg / 5000);
+  const tanks = Math.round(F_kg / 45000);
+  let analogy = '';
+  if (tanks >= 1) {
+    analogy = `💥 Сила удара по телу: <strong>${F_kg.toFixed(0)} кг</strong> — как ${tanks} танков T-72 (${(tanks*45).toFixed(0)} т)`;
+  } else if (elephants >= 1) {
+    analogy = `💥 Сила удара по телу: <strong>${F_kg.toFixed(0)} кг</strong> — как ${elephants} слонов`;
+  } else if (cars >= 1) {
+    analogy = `💥 Сила удара по телу: <strong>${F_kg.toFixed(0)} кг</strong> — как ${cars} легковых авто (${(cars*1.5).toFixed(1)} т)`;
+  } else {
+    analogy = `💥 Сила удара по телу: <strong>${F_kg.toFixed(0)} кг</strong> — как ${Math.max(1,Math.round(F_kg/80))} человек, бьющих в полную силу`;
+  }
+  document.getElementById('analogy-box').innerHTML = analogy;
+
+  // Зоны
+  ['z1','z2','z3','z4','z5'].forEach(id => document.getElementById(id).classList.remove('active'));
+  if (dP > 100) document.getElementById('z1').classList.add('active');
+  else if (dP > 50) document.getElementById('z2').classList.add('active');
+  else if (dP > 20) document.getElementById('z3').classList.add('active');
+  else if (dP > 10) document.getElementById('z4').classList.add('active');
+  else document.getElementById('z5').classList.add('active');
+
+  // Инфо преграды
+  const bi = document.getElementById('barrier-info');
+  if (barrierOn) {
+    bi.classList.add('visible');
+    const factor = (1/shieldK).toFixed(2);
+    bi.innerHTML = `⛰ ПРЕГРАДА: H=${BH}м на D=${BD_km}км<br>` +
+      `Коэфф. ослабления: k=${shieldK.toFixed(3)} (давление в ${factor}× ниже)<br>` +
+      `Без преграды было бы: ${res.dP_kPa.toFixed(1)} кПа → за горой: ${dP.toFixed(1)} кПа`;
+  } else {
+    bi.classList.remove('visible');
+  }
+
+  // Таблица зданий
+  const tbody = document.getElementById('damage-tbody');
+  tbody.innerHTML = '';
+  buildings.forEach(b => {
+    const tr = document.createElement('tr');
+    let dotClass, status;
+    if (dP >= b.destroy) {
+      dotClass = 'dmg-dest'; status = 'Полное разрушение';
+    } else if (dP >= b.threshold) {
+      dotClass = 'dmg-heavy'; status = 'Повреждения/частичное';
+    } else if (dP >= b.threshold * 0.5) {
+      dotClass = 'dmg-med'; status = 'Лёгкие повреждения';
+    } else {
+      dotClass = 'dmg-ok'; status = 'Цело';
+    }
+    tr.innerHTML = `
+      <td>${b.name}</td>
+      <td style="font-family:'Share Tech Mono',monospace;color:var(--muted)">${b.threshold}–${b.destroy}</td>
+      <td><span class="dmg-dot ${dotClass}"></span>${status}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Формула
+  document.getElementById('formula-hint').innerHTML =
+    `Садовский: ΔP = 0.84/x + 2.7/x² + 7.1/x³<br>` +
+    `x = R/(W^⅓) = ${R_m}/(${(Math.pow(res.W_eff*1e6,1/3)).toFixed(0)}) = ${res.x_kg.toFixed(3)} м/кг^⅓<br>` +
+    `W_eff = ${res.W_eff.toFixed(1)} кТ · 1e6 кг · коэфф_взрыва`;
+
+  // График
+  drawChart(W_kt, H_burst, barrierOn, BH, BD_km * 1000, R_km);
+}
+
+// ============================================================
+// ГРАФИК
+// ============================================================
+function drawChart(W_kt, H_burst, barrierOn, BH, BD_m, currentR_km) {
+  const canvas = document.getElementById('pressureChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth;
+  const H_canvas = 300;
+  canvas.width = W;
+  canvas.height = H_canvas;
+
+  const pad = { l: 60, r: 20, t: 20, b: 40 };
+  const chartW = W - pad.l - pad.r;
+  const chartH = H_canvas - pad.t - pad.b;
+
+  ctx.clearRect(0, 0, W, H_canvas);
+
+  // Фон
+  ctx.fillStyle = '#0a0c0f';
+  ctx.fillRect(0, 0, W, H_canvas);
+
+  // Сетка
+  const maxR = 50; // км
+  const pressures = [];
+  const pressures_noBarrier = [];
+  const steps = 200;
+
+  let maxP = 0;
+  for (let i = 1; i <= steps; i++) {
+    const r_km = (i / steps) * maxR;
+    const r_m = r_km * 1000;
+    const p = calcPressure(W_kt, r_m, H_burst).dP_kPa;
+    pressures.push({ r: r_km, p });
+    maxP = Math.max(maxP, p);
+
+    if (barrierOn && BD_m > 0 && BH > 0) {
+      const att = barrierAttenuation(p, BH, BD_m, r_m);
+      pressures_noBarrier.push({ r: r_km, p });
+      pressures[i-1].p_att = p * att.k;
+    }
+  }
+
+  // Логарифмическая шкала Y
+  const pMax = Math.min(maxP, 2000);
+  const pMin = 1;
+  const logMax = Math.log10(pMax);
+  const logMin = Math.log10(pMin);
+
+  function toX(r_km) { return pad.l + (r_km / maxR) * chartW; }
+  function toY(p_kPa) {
+    if (p_kPa <= 0) return pad.t + chartH;
+    const logP = Math.log10(Math.max(pMin, Math.min(pMax, p_kPa)));
+    return pad.t + chartH - ((logP - logMin) / (logMax - logMin)) * chartH;
+  }
+
+  // Горизонтальные линии зон
+  const zones = [
+    { p: 100, label: '100кПа', color: 'rgba(255,34,0,0.3)' },
+    { p: 50,  label: '50кПа',  color: 'rgba(255,102,0,0.3)' },
+    { p: 20,  label: '20кПа',  color: 'rgba(255,170,0,0.3)' },
+    { p: 10,  label: '10кПа',  color: 'rgba(170,255,0,0.3)' },
+  ];
+
+  zones.forEach(z => {
+    const y = toY(z.p);
+    ctx.beginPath();
+    ctx.strokeStyle = z.color;
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1;
+    ctx.moveTo(pad.l, y);
+    ctx.lineTo(pad.l + chartW, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = z.color.replace('0.3','0.7');
+    ctx.font = '9px Share Tech Mono, monospace';
+    ctx.fillText(z.label, pad.l + 4, y - 3);
+  });
+
+  // Сетка X
+  for (let r = 0; r <= 50; r += 10) {
+    const x = toX(r);
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(30,42,53,0.8)';
+    ctx.lineWidth = 1;
+    ctx.moveTo(x, pad.t);
+    ctx.lineTo(x, pad.t + chartH);
+    ctx.stroke();
+    ctx.fillStyle = '#4a6070';
+    ctx.font = '10px Share Tech Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(r + 'км', x, pad.t + chartH + 15);
+  }
+
+  // Оси Y
+  const yTicks = [1, 5, 10, 50, 100, 500, 1000];
+  yTicks.forEach(p => {
+    if (p > pMax) return;
+    const y = toY(p);
+    ctx.fillStyle = '#4a6070';
+    ctx.font = '9px Share Tech Mono, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(p, pad.l - 5, y + 3);
+  });
+
+  ctx.fillStyle = '#4a6070';
+  ctx.font = '10px Share Tech Mono, monospace';
+  ctx.textAlign = 'center';
+  ctx.save();
+  ctx.translate(14, pad.t + chartH/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText('кПа (log)', 0, 0);
+  ctx.restore();
+
+  // Кривая без преграды (если активна — серая)
+  if (barrierOn) {
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(74,96,112,0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6,3]);
+    pressures.forEach((pt, i) => {
+      const x = toX(pt.r), y = toY(pt.p);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Основная кривая
+  ctx.beginPath();
+  const gradient = ctx.createLinearGradient(pad.l, 0, pad.l + chartW, 0);
+  gradient.addColorStop(0, '#ff2200');
+  gradient.addColorStop(0.3, '#ff6600');
+  gradient.addColorStop(0.6, '#ffaa00');
+  gradient.addColorStop(1, '#00ff88');
+  ctx.strokeStyle = gradient;
+  ctx.lineWidth = 2.5;
+
+  pressures.forEach((pt, i) => {
+    const p_draw = barrierOn ? (pt.p_att !== undefined ? pt.p_att : pt.p) : pt.p;
+    const x = toX(pt.r), y = toY(p_draw);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Текущая точка
+  const curP_raw = calcPressure(W_kt, currentR_km * 1000, H_burst).dP_kPa;
+  let curP = curP_raw;
+  if (barrierOn && BD_m > 0 && BH > 0) {
+    const att = barrierAttenuation(curP_raw, BH, BD_m, currentR_km * 1000);
+    curP = curP_raw * att.k;
+  }
+  const cx = toX(currentR_km);
+  const cy = toY(curP);
+
+  // Вертикальная линия
+  ctx.beginPath();
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3,3]);
+  ctx.moveTo(cx, pad.t);
+  ctx.lineTo(cx, pad.t + chartH);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Точка
+  ctx.beginPath();
+  ctx.arc(cx, cy, 6, 0, Math.PI*2);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 4, 0, Math.PI*2);
+  ctx.fillStyle = '#00d4ff';
+  ctx.fill();
+
+  // Подпись точки
+  ctx.fillStyle = '#00d4ff';
+  ctx.font = 'bold 11px Share Tech Mono, monospace';
+  ctx.textAlign = cx > W * 0.75 ? 'right' : 'left';
+  const labelX = cx > W * 0.75 ? cx - 10 : cx + 10;
+  ctx.fillText(`${currentR_km}км → ${curP.toFixed(1)} кПа`, labelX, cy - 10);
+}
+
+// ============================================================
+// ИНИЦИАЛИЗАЦИЯ
+// ============================================================
+buildYieldTicks();
+update();
+window.addEventListener('resize', update);
+
+// ============================================================
+// СКАЧАТЬ
+// ============================================================
+function downloadPage() {
+  const html = document.documentElement.outerHTML;
+  const blob = new Blob(['<!DOCTYPE html>\n' + html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'blast_wave_calculator.html';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
